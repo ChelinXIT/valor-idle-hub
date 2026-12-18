@@ -1,0 +1,26 @@
+name: Publicar versao
+
+# Roda quando uma versao (tag) como v0.2.0 e criada no GitHub.
+# Gera o instalador do Windows e publica em Releases, de onde o app se atualiza.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Usar a versao da tag no package.json
+        shell: bash
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+      - run: npm ci
+      - run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
